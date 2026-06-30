@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radiografía de turnos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0a1420;--bg-panel:#0f1e30;--bg-panel-2:#122339;--line:#1f3349;
+  --text:#dfe9f2;--text-dim:#7e93a8;--cyan:#6fd8d2;--cyan-soft:rgba(111,216,210,.12);
+  --amber:#e8a33d;--red:#e0654f;--mono:'IBM Plex Mono',monospace;--sans:'Inter',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);
+  background-image:radial-gradient(ellipse at top right, rgba(111,216,210,.06), transparent 55%),
+                    radial-gradient(ellipse at bottom left, rgba(111,216,210,.04), transparent 50%);
+  color:var(--text);font-family:var(--sans);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding:2rem 1.5rem 5rem}
+a{color:var(--cyan)}
+.topbar{display:flex;align-items:baseline;gap:1.5rem;padding:1.25rem 1.5rem;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:.5rem;font-family:var(--mono);font-weight:600;font-size:1.05rem}
+.brand-mark{color:var(--cyan);font-size:1.2rem}
+.brand-dim{color:var(--text-dim);font-weight:400}
+.topbar-hint{color:var(--text-dim);font-size:.85rem}
+.flash-stack{margin-top:1rem}
+.flash{background:rgba(224,101,79,.12);border:1px solid rgba(224,101,79,.4);color:#f3c4ba;padding:.75rem 1rem;border-radius:8px;font-size:.9rem;margin-bottom:.5rem}
+.hero{padding:2.5rem 0 2rem;border-bottom:1px dashed var(--line);margin-bottom:2rem}
+.hero-compact{padding:1.5rem 0}
+.eyebrow{font-family:var(--mono);color:var(--cyan);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .6rem}
+.hero h1{font-size:2.1rem;line-height:1.15;margin:0 0 1rem;font-weight:700;letter-spacing:-.01em}
+.lede{color:var(--text-dim);max-width:60ch}
+.lede code{color:var(--cyan);font-family:var(--mono);font-size:.92em}
+.panel-grid{display:grid;gap:1.25rem}
+.panel{background:var(--bg-panel);border:1px solid var(--line);border-radius:12px;padding:1.5rem}
+.panel-title{font-family:var(--mono);font-size:.95rem;margin:0 0 .4rem}
+.panel-help{color:var(--text-dim);font-size:.85rem;margin:0 0 1rem}
+.panel-note{color:var(--text-dim);font-size:.8rem;margin-top:.75rem;border-left:2px solid var(--cyan);padding-left:.75rem}
+.field-row{display:flex;gap:1rem;flex-wrap:wrap}
+.field{flex:1;min-width:160px;display:flex;flex-direction:column;gap:.4rem}
+.field label{font-size:.8rem;color:var(--text-dim)}
+.field input,.field select{background:var(--bg-panel-2);border:1px solid var(--line);color:var(--text);padding:.6rem .7rem;border-radius:8px;font-family:var(--mono);font-size:.95rem}
+.field input:focus,.field select:focus,.dropzone:focus-within{outline:2px solid var(--cyan);outline-offset:1px}
+.dropzone{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.4rem;border:1.5px dashed var(--line);border-radius:10px;padding:2rem 1rem;cursor:pointer;transition:border-color .15s,background .15s}
+.dropzone:hover{border-color:var(--cyan);background:var(--cyan-soft)}
+.dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dropzone-icon{font-size:1.4rem;color:var(--cyan)}
+.dropzone-text{font-weight:600}
+.dropzone-sub{color:var(--text-dim);font-size:.8rem;font-family:var(--mono)}
+.btn-primary,.btn-secondary,.btn-ghost{font-family:var(--sans);font-weight:600;border-radius:8px;padding:.8rem 1.3rem;border:1px solid transparent;cursor:pointer;font-size:.95rem;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn-primary{background:var(--cyan);color:#06141f;width:100%}
+.btn-primary:hover{background:#8be4df}
+.btn-secondary{background:var(--bg-panel-2);color:var(--text);border-color:var(--line)}
+.btn-secondary:hover{border-color:var(--cyan)}
+.btn-ghost{background:transparent;color:var(--text-dim);border-color:var(--line)}
+.btn-ghost:hover{color:var(--text)}
+.howitworks{margin-top:3rem}
+.steps{padding-left:1.2rem;color:var(--text-dim)}
+.steps li{margin-bottom:.5rem}
+.steps strong{color:var(--text)}
+.params-bar{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;background:var(--bg-panel);border:1px solid var(--line);border-radius:12px;padding:1.25rem;margin-bottom:1.5rem}
+.params-bar .field{min-width:200px;flex:none}
+.day-counts{display:flex;gap:.75rem;flex-wrap:wrap}
+.day-count{background:var(--bg-panel-2);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;display:flex;flex-direction:column;gap:.15rem;min-width:90px}
+.day-count-label{font-size:.75rem;color:var(--text-dim)}
+.day-count-value{font-family:var(--mono);color:var(--cyan);font-weight:600}
+.table-panel{margin-top:1.25rem}
+.table-scroll{overflow-x:auto;margin-top:1rem}
+.radio-table{border-collapse:separate;border-spacing:4px;width:100%;min-width:720px}
+.radio-table th{font-family:var(--mono);font-size:.78rem;color:var(--text-dim);font-weight:500;padding:.4rem;text-align:center}
+.hora-col{text-align:left!important;color:var(--text);font-family:var(--mono)}
+.staff-cell{text-align:center;border-radius:8px;padding:.5rem .4rem;font-family:var(--mono);border:1px solid var(--line)}
+.cell-amount{display:block;font-size:.72rem;color:var(--text-dim)}
+.cell-staff{display:block;font-size:1.05rem;font-weight:600;margin-top:2px}
+.staff-0{background:var(--bg-panel-2);color:var(--text-dim)}
+.staff-1{background:rgba(111,216,210,.10);color:var(--cyan)}
+.staff-2{background:rgba(111,216,210,.22);color:var(--cyan)}
+.staff-3{background:rgba(232,163,61,.25);color:var(--amber)}
+.staff-4{background:rgba(232,163,61,.45);color:var(--amber)}
+.staff-5{background:rgba(224,101,79,.45);color:var(--red)}
+.legend{display:flex;align-items:center;gap:.5rem;margin-top:1.25rem;flex-wrap:wrap}
+.legend-label{color:var(--text-dim);font-size:.8rem;margin-right:.3rem}
+.legend-swatch{font-family:var(--mono);font-size:.75rem;padding:.25rem .6rem;border-radius:6px;border:1px solid var(--line)}
+.footer{text-align:center;color:var(--text-dim);font-size:.8rem;padding:2rem 1.5rem}
+.hidden{display:none}
+@media(max-width:640px){.hero h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#" onclick="return false;">
+    <span class="brand-mark" aria-hidden="true">⚕</span>
+    <span class="brand-text">Radiografía<span class="brand-dim">.de turnos</span></span>
+  </a>
+  <span class="topbar-hint">Personal necesario por franja, a partir de tu histórico de ventas — todo se calcula en tu navegador</span>
+</header>
+
+<div class="flash-stack" id="flashStack" style="max-width:1080px;margin:1rem auto 0;padding:0 1.5rem;"></div>
+
+<main>
+
+  <!-- ===== PASO 1: SUBIDA + PARAMETROS ===== -->
+  <section id="viewUpload">
+    <section class="hero">
+      <p class="eyebrow">01 · Datos de entrada</p>
+      <h1>Convierte un mes de ventas<br>en un mapa de personal necesario.</h1>
+      <p class="lede">
+        Sube el Excel agregado por franja y día de la semana (columnas como
+        <code>SumaLunes</code>, <code>SumaMartes</code>…). A partir del histórico
+        y de tu estándar de productividad, calculamos cuánta gente hace falta en
+        cada hora de cada día. Nada se sube a ningún servidor: todo el cálculo
+        ocurre aquí mismo, en tu navegador.
+      </p>
+    </section>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <h2 class="panel-title">Archivo</h2>
+        <label class="dropzone" for="excelInput">
+          <input id="excelInput" type="file" accept=".xlsx">
+          <span class="dropzone-icon" aria-hidden="true">↥</span>
+          <span class="dropzone-text" id="dropzoneText">Arrastra tu .xlsx aquí o haz clic para elegirlo</span>
+          <span class="dropzone-sub">Debe incluir columnas NumHora + Suma&lt;Día&gt;</span>
+        </label>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Mes que justifica los datos</h2>
+        <p class="panel-help">Necesario para saber cuántos lunes, martes… tuvo ese mes.</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="monthInput">Mes</label>
+            <select id="monthInput">
+              <option value="1">Enero</option><option value="2">Febrero</option>
+              <option value="3">Marzo</option><option value="4">Abril</option>
+              <option value="5">Mayo</option><option value="6">Junio</option>
+              <option value="7">Julio</option><option value="8" selected>Agosto</option>
+              <option value="9">Septiembre</option><option value="10">Octubre</option>
+              <option value="11">Noviembre</option><option value="12">Diciembre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="yearInput">Año</label>
+            <input id="yearInput" type="number" min="2000" max="2100" value="2025">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">Parámetros del modelo</h2>
+        <p class="panel-help">Puedes ajustarlos luego también, sin volver a subir el archivo.</p>
+        <div class="field-row">
+          <div class="field">
+            <label for="prodInput">Productividad (€ / vendedor / hora)</label>
+            <input id="prodInput" type="number" step="0.01" min="0.01" value="110">
+          </div>
+          <div class="field">
+            <label for="umbralInput">Umbral de redondeo</label>
+            <input id="umbralInput" type="number" step="0.01" min="0.01" max="0.99" value="0.6">
+          </div>
+        </div>
+        <p class="panel-note">
+          Con umbral 0,6: de 0 a 1,6 → 1 persona; de 1,6 a 2,6 → 2 personas; de 2,6 a 3,6 → 3 personas, y así sucesivamente.
+        </p>
+      </div>
+
+      <button class="btn-primary" id="btnGenerar">Generar radiografía</button>
+    </div>
+
+    <section class="howitworks">
+      <p class="eyebrow">Cómo se calcula</p>
+      <ol class="steps">
+        <li><strong>Venta media de la franja</strong> = total de esa franja sumado entre todos los días iguales del mes, dividido entre cuántos de esos días hubo.</li>
+        <li><strong>Personal requerido</strong> = venta media ÷ productividad.</li>
+        <li><strong>Personal final</strong> = redondeo con umbral configurable (no es un redondeo al 0,5 estándar).</li>
+      </ol>
+    </section>
+  </section>
+
+  <!-- ===== PASO 2: RESULTADO ===== -->
+  <section id="viewResult" class="hidden">
+    <section class="hero hero-compact">
+      <p class="eyebrow">02 · Resultado</p>
+      <h1 id="resultTitle">Radiografía</h1>
+      <p class="lede" id="resultSubtitle"></p>
+    </section>
+
+    <div class="params-bar">
+      <div class="field">
+        <label for="prodInput2">Productividad (€/vendedor/hora)</label>
+        <input id="prodInput2" type="number" step="0.01" min="0.01" value="110">
+      </div>
+      <div class="field">
+        <label for="umbralInput2">Umbral de redondeo</label>
+        <input id="umbralInput2" type="number" step="0.01" min="0.01" max="0.99" value="0.6">
+      </div>
+      <button class="btn-secondary" id="btnRecalcular">Recalcular</button>
+      <a class="btn-ghost" href="#" id="btnVolver">Subir otro mes</a>
+    </div>
+
+    <section class="panel">
+      <h2 class="panel-title">Días detectados</h2>
+      <div class="day-counts" id="dayCounts"></div>
+    </section>
+
+    <section class="panel table-panel">
+      <h2 class="panel-title">Venta media (€) y personal por franja</h2>
+      <p class="panel-help">Cada celda: venta media de esa franja para ese día de la semana, y debajo el nº de vendedores que se asignan.</p>
+      <div class="table-scroll">
+        <table class="radio-table" id="radioTable"></table>
+      </div>
+      <div class="legend">
+        <span class="legend-label">Vendedores:</span>
+        <span class="legend-swatch staff-0">0</span>
+        <span class="legend-swatch staff-1">1</span>
+        <span class="legend-swatch staff-2">2</span>
+        <span class="legend-swatch staff-3">3</span>
+        <span class="legend-swatch staff-4">4</span>
+        <span class="legend-swatch staff-5">5+</span>
+      </div>
+    </section>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <span>El cálculo se hace por completo en tu navegador: tu archivo nunca sale de tu ordenador.</span>
+</footer>
+
+<script>
+const DIAS = ["Lunes","Martes","Miercoles","Jueves","Viernes","Sabado","Domingo"];
+const DIAS_LABEL = {Lunes:"Lunes",Martes:"Martes",Miercoles:"Miércoles",Jueves:"Jueves",Viernes:"Viernes",Sabado:"Sábado",Domingo:"Domingo"};
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+let datosVentas = null; // { Lunes: {hora: suma}, ... }
+
+function flash(msg){
+  const stack = document.getElementById('flashStack');
+  const div = document.createElement('div');
+  div.className = 'flash';
+  div.textContent = msg;
+  stack.innerHTML = '';
+  stack.appendChild(div);
+  setTimeout(()=>{ if(div.parentNode) div.remove(); }, 6000);
+}
+function clearFlash(){ document.getElementById('flashStack').innerHTML=''; }
+
+// --- Aritmética de calendario: cuántas veces cae cada día de la semana ---
+function conteoDiasSemana(year, month){
+  // month: 1-12
+  const numDias = new Date(year, month, 0).getDate(); // último día del mes
+  const conteo = {}; DIAS.forEach(d=>conteo[d]=0);
+  for(let dia=1; dia<=numDias; dia++){
+    const wd = new Date(year, month-1, dia).getDay(); // 0=domingo..6=sabado
+    const idx = (wd+6)%7; // convertir a 0=lunes..6=domingo
+    conteo[DIAS[idx]]++;
+  }
+  return conteo;
+}
+
+function redondeoUmbral(valor, umbral){
+  if(valor<=0) return 0;
+  const n = Math.floor(valor-umbral)+1;
+  return Math.max(1,n);
+}
+
+// --- Parseo del Excel ---
+function normaliza(s){
+  return (s||'').toString().trim().toLowerCase()
+    .replace(/á/g,'a').replace(/é/g,'e').replace(/í/g,'i').replace(/ó/g,'o').replace(/ú/g,'u');
+}
+function esColumnaHora(nombre){
+  const n = normaliza(nombre);
+  return n.includes('numhora') || n.includes('hora') || n.includes('franja');
+}
+function diaDeColumna(nombre){
+  const n = normaliza(nombre);
+  if(!n.startsWith('suma')) return null;
+  for(const d of DIAS){ if(n.includes(normaliza(d))) return d; }
+  return null;
+}
+
+function leerExcel(file){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true});
+        if(rows.length < 2) return reject('El Excel no tiene filas de datos.');
+        const header = rows[0].map(c => c===undefined||c===null ? '' : String(c));
+
+        let colHora = null;
+        const colDia = {};
+        header.forEach((nombre, idx)=>{
+          if(colHora===null && esColumnaHora(nombre)){ colHora = idx; return; }
+          const d = diaDeColumna(nombre);
+          if(d) colDia[d] = idx;
+        });
+
+        if(colHora===null) return reject("No se encontró una columna de hora (se esperaba algo como 'NumHora').");
+        if(Object.keys(colDia).length===0) return reject("No se encontraron columnas 'Suma<Dia>' (p.ej. 'SumaLunes by NumHora'). Revisa el formato del Excel.");
+
+        const datos = {}; DIAS.forEach(d=>datos[d]={});
+        for(let i=1;i<rows.length;i++){
+          const row = rows[i];
+          if(row[colHora]===undefined || row[colHora]===null || row[colHora]==='') continue;
+          const hora = `${parseInt(row[colHora])}h`;
+          for(const d in colDia){
+            const v = row[colDia[d]];
+            datos[d][hora] = (v===undefined||v===null||v==='') ? 0 : parseFloat(v);
+          }
+        }
+        resolve(datos);
+      }catch(err){ reject('No se ha podido leer el archivo. ¿Es un .xlsx válido?'); }
+    };
+    reader.onerror = ()=>reject('No se ha podido leer el archivo.');
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function horaSortKey(h){
+  const n = parseInt(String(h).replace('h',''));
+  return isNaN(n) ? 9999 : n;
+}
+
+function calcularRadiografia(datos, year, month, productividad, umbral){
+  const conteo = conteoDiasSemana(year, month);
+  const horasSet = new Set();
+  DIAS.forEach(d=>{ Object.keys(datos[d]||{}).forEach(h=>horasSet.add(h)); });
+  const horas = Array.from(horasSet).sort((a,b)=>horaSortKey(a)-horaSortKey(b));
+
+  const filas = {};
+  DIAS.forEach(dia=>{
+    const diaData = datos[dia] || {};
+    const n = conteo[dia] || 1;
+    filas[dia] = horas.map(hora=>{
+      const suma = diaData[hora] || 0;
+      const ventaMedia = suma / n;
+      const req = ventaMedia / productividad;
+      const final = redondeoUmbral(req, umbral);
+      return {hora, ventaMedia, req, final};
+    });
+  });
+
+  return {productividad, umbral, year, month, conteo, horas, filas};
+}
+
+function renderResultado(radio){
+  document.getElementById('resultTitle').textContent = `Radiografía de ${MESES[radio.month-1]} ${radio.year}`;
+  document.getElementById('resultSubtitle').innerHTML =
+    `Productividad: <strong>${radio.productividad.toFixed(2)} €/vendedor</strong> · Umbral de redondeo: <strong>${radio.umbral.toFixed(2)}</strong>`;
+
+  const dc = document.getElementById('dayCounts');
+  dc.innerHTML = '';
+  DIAS.forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'day-count';
+    el.innerHTML = `<span class="day-count-label">${DIAS_LABEL[d]}</span><span class="day-count-value">×${radio.conteo[d]}</span>`;
+    dc.appendChild(el);
+  });
+
+  const table = document.getElementById('radioTable');
+  let html = '<thead><tr><th class="hora-col">Hora</th>';
+  DIAS.forEach(d=> html += `<th>${DIAS_LABEL[d]}</th>`);
+  html += '</tr></thead><tbody>';
+  radio.horas.forEach((hora, i)=>{
+    html += `<tr><td class="hora-col">${hora}</td>`;
+    DIAS.forEach(d=>{
+      const cell = radio.filas[d][i];
+      const staffClass = `staff-${Math.min(cell.final,5)}`;
+      html += `<td class="staff-cell ${staffClass}"><span class="cell-amount">${Math.round(cell.ventaMedia)} €</span><span class="cell-staff">${cell.final}</span></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+function leerParametros(prodId, umbralId){
+  const prod = parseFloat(document.getElementById(prodId).value);
+  const umbral = parseFloat(document.getElementById(umbralId).value);
+  if(isNaN(prod) || prod<=0) return {error:'La productividad debe ser un número mayor que 0.'};
+  if(isNaN(umbral) || umbral<=0 || umbral>=1) return {error:'El umbral de redondeo debe estar entre 0 y 1 (p.ej. 0.6).'};
+  return {prod, umbral};
+}
+
+document.getElementById('excelInput').addEventListener('change', (e)=>{
+  const f = e.target.files[0];
+  if(f) document.getElementById('dropzoneText').textContent = f.name;
+});
+
+document.getElementById('btnGenerar').addEventListener('click', async ()=>{
+  clearFlash();
+  const fileInput = document.getElementById('excelInput');
+  const file = fileInput.files[0];
+  if(!file){ flash('Sube primero un archivo Excel con las ventas agregadas.'); return; }
+
+  const month = parseInt(document.getElementById('monthInput').value);
+  const year = parseInt(document.getElementById('yearInput').value);
+  const params = leerParametros('prodInput','umbralInput');
+  if(params.error){ flash(params.error); return; }
+
+  try{
+    const datos = await leerExcel(file);
+    datosVentas = datos;
+    const radio = calcularRadiografia(datos, year, month, params.prod, params.umbral);
+    renderResultado(radio);
+    document.getElementById('prodInput2').value = params.prod;
+    document.getElementById('umbralInput2').value = params.umbral;
+    document.getElementById('viewUpload').classList.add('hidden');
+    document.getElementById('viewResult').classList.remove('hidden');
+    window.scrollTo(0,0);
+  }catch(err){
+    flash(typeof err === 'string' ? err : 'No se ha podido procesar el archivo.');
+  }
+});
+
+document.getElementById('btnRecalcular').addEventListener('click', ()=>{
+  clearFlash();
+  if(!datosVentas){ flash('No hay datos cargados todavía. Sube primero un Excel.'); return; }
+  const params = leerParametros('prodInput2','umbralInput2');
+  if(params.error){ flash(params.error); return; }
+  const year = parseInt(document.getElementById('yearInput').value);
+  const month = parseInt(document.getElementById('monthInput').value);
+  const radio = calcularRadiografia(datosVentas, year, month, params.prod, params.umbral);
+  renderResultado(radio);
+});
+
+document.getElementById('btnVolver').addEventListener('click', (e)=>{
+  e.preventDefault();
+  document.getElementById('viewResult').classList.add('hidden');
+  document.getElementById('viewUpload').classList.remove('hidden');
+});
+</script>
+</body>
+</html>
