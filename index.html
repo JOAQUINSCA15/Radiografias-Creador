@@ -7,16 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
-  --bg:#0a1420;--bg-panel:#0f1e30;--bg-panel-2:#122339;--line:#1f3349;
-  --text:#dfe9f2;--text-dim:#7e93a8;--cyan:#6fd8d2;--cyan-soft:rgba(111,216,210,.12);
-  --amber:#e8a33d;--red:#e0654f;--mono:'IBM Plex Mono',monospace;--sans:'Inter',sans-serif;
+  --bg:#ffffff;--bg-panel:#fafafa;--bg-panel-2:#f1f1f1;--line:#dcdcdc;
+  --text:#1c1c1c;--text-dim:#6b6b6b;--cyan:#2f6f6b;--cyan-soft:rgba(47,111,107,.08);
+  --amber:#946b2d;--red:#a13e2f;--mono:'IBM Plex Mono',monospace;--sans:'Inter',sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);
-  background-image:radial-gradient(ellipse at top right, rgba(111,216,210,.06), transparent 55%),
-                    radial-gradient(ellipse at bottom left, rgba(111,216,210,.04), transparent 50%);
   color:var(--text);font-family:var(--sans);line-height:1.5}
 main{max-width:1080px;margin:0 auto;padding:2rem 1.5rem 5rem}
 a{color:var(--cyan)}
@@ -26,7 +26,7 @@ a{color:var(--cyan)}
 .brand-dim{color:var(--text-dim);font-weight:400}
 .topbar-hint{color:var(--text-dim);font-size:.85rem}
 .flash-stack{margin-top:1rem}
-.flash{background:rgba(224,101,79,.12);border:1px solid rgba(224,101,79,.4);color:#f3c4ba;padding:.75rem 1rem;border-radius:8px;font-size:.9rem;margin-bottom:.5rem}
+.flash{background:rgba(161,62,47,.08);border:1px solid rgba(161,62,47,.3);color:#7a2e22;padding:.75rem 1rem;border-radius:8px;font-size:.9rem;margin-bottom:.5rem}
 .hero{padding:2.5rem 0 2rem;border-bottom:1px dashed var(--line);margin-bottom:2rem}
 .hero-compact{padding:1.5rem 0}
 .eyebrow{font-family:var(--mono);color:var(--cyan);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .6rem}
@@ -50,7 +50,7 @@ a{color:var(--cyan)}
 .dropzone-text{font-weight:600}
 .dropzone-sub{color:var(--text-dim);font-size:.8rem;font-family:var(--mono)}
 .btn-primary,.btn-secondary,.btn-ghost{font-family:var(--sans);font-weight:600;border-radius:8px;padding:.8rem 1.3rem;border:1px solid transparent;cursor:pointer;font-size:.95rem;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-.btn-primary{background:var(--cyan);color:#06141f;width:100%}
+.btn-primary{background:var(--cyan);color:#ffffff;width:100%}
 .btn-primary:hover{background:#8be4df}
 .btn-secondary{background:var(--bg-panel-2);color:var(--text);border-color:var(--line)}
 .btn-secondary:hover{border-color:var(--cyan)}
@@ -75,11 +75,11 @@ a{color:var(--cyan)}
 .cell-amount{display:block;font-size:.72rem;color:var(--text-dim)}
 .cell-staff{display:block;font-size:1.05rem;font-weight:600;margin-top:2px}
 .staff-0{background:var(--bg-panel-2);color:var(--text-dim)}
-.staff-1{background:rgba(111,216,210,.10);color:var(--cyan)}
-.staff-2{background:rgba(111,216,210,.22);color:var(--cyan)}
-.staff-3{background:rgba(232,163,61,.25);color:var(--amber)}
-.staff-4{background:rgba(232,163,61,.45);color:var(--amber)}
-.staff-5{background:rgba(224,101,79,.45);color:var(--red)}
+.staff-1{background:rgba(47,111,107,.08);color:var(--cyan)}
+.staff-2{background:rgba(47,111,107,.16);color:var(--cyan)}
+.staff-3{background:rgba(148,107,45,.14);color:var(--amber)}
+.staff-4{background:rgba(148,107,45,.24);color:var(--amber)}
+.staff-5{background:rgba(161,62,47,.18);color:var(--red)}
 .legend{display:flex;align-items:center;gap:.5rem;margin-top:1.25rem;flex-wrap:wrap}
 .legend-label{color:var(--text-dim);font-size:.8rem;margin-right:.3rem}
 .legend-swatch{font-family:var(--mono);font-size:.75rem;padding:.25rem .6rem;border-radius:6px;border:1px solid var(--line)}
@@ -106,7 +106,6 @@ a{color:var(--cyan)}
   <section id="viewUpload">
     <section class="hero">
       <p class="eyebrow">01 · Datos de entrada</p>
-      <h1>Convierte un mes de ventas<br>en un mapa de personal necesario.</h1>
       <p class="lede">
         Sube el Excel agregado por franja y día de la semana (columnas como
         <code>SumaLunes</code>, <code>SumaMartes</code>…). A partir del histórico
@@ -198,9 +197,11 @@ a{color:var(--cyan)}
         <input id="umbralInput2" type="number" step="0.01" min="0.01" max="0.99" value="0.6">
       </div>
       <button class="btn-secondary" id="btnRecalcular">Recalcular</button>
+      <button class="btn-secondary" id="btnExportarPDF">Exportar a PDF</button>
       <a class="btn-ghost" href="#" id="btnVolver">Subir otro mes</a>
     </div>
 
+    <div id="pdfContent">
     <section class="panel">
       <h2 class="panel-title">Días detectados</h2>
       <div class="day-counts" id="dayCounts"></div>
@@ -222,6 +223,7 @@ a{color:var(--cyan)}
         <span class="legend-swatch staff-5">5+</span>
       </div>
     </section>
+    </div>
   </section>
 
 </main>
@@ -236,6 +238,7 @@ const DIAS_LABEL = {Lunes:"Lunes",Martes:"Martes",Miercoles:"Miércoles",Jueves:
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
 let datosVentas = null; // { Lunes: {hora: suma}, ... }
+let lastRadio = null;
 
 function flash(msg){
   const stack = document.getElementById('flashStack');
@@ -352,6 +355,7 @@ function calcularRadiografia(datos, year, month, productividad, umbral){
 }
 
 function renderResultado(radio){
+  lastRadio = radio;
   document.getElementById('resultTitle').textContent = `Radiografía de ${MESES[radio.month-1]} ${radio.year}`;
   document.getElementById('resultSubtitle').innerHTML =
     `Productividad: <strong>${radio.productividad.toFixed(2)} €/vendedor</strong> · Umbral de redondeo: <strong>${radio.umbral.toFixed(2)}</strong>`;
@@ -431,6 +435,77 @@ document.getElementById('btnRecalcular').addEventListener('click', ()=>{
   const radio = calcularRadiografia(datosVentas, year, month, params.prod, params.umbral);
   renderResultado(radio);
 });
+
+async function exportarPDF(){
+  if(!lastRadio){ flash('No hay ninguna radiografía generada todavía.'); return; }
+  const btn = document.getElementById('btnExportarPDF');
+  const textoOriginal = btn.textContent;
+  btn.textContent = 'Generando PDF…';
+  btn.disabled = true;
+
+  try{
+    const content = document.getElementById('pdfContent');
+    const canvas = await html2canvas(content, {scale:2, backgroundColor:'#ffffff'});
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const usableWidth = pageWidth - margin*2;
+
+    // Cabecera con el título y los parámetros usados
+    pdf.setFont('helvetica','bold');
+    pdf.setFontSize(14);
+    pdf.text(`Radiografía de ${MESES[lastRadio.month-1]} ${lastRadio.year}`, margin, 15);
+    pdf.setFont('helvetica','normal');
+    pdf.setFontSize(10);
+    pdf.text(`Productividad: ${lastRadio.productividad.toFixed(2)} €/vendedor   ·   Umbral de redondeo: ${lastRadio.umbral.toFixed(2)}`, margin, 21);
+
+    const imgData = canvas.toDataURL('image/png');
+    const imgWidth = usableWidth;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+
+    let heightLeft = imgHeight;
+    let position = 26; // debajo de la cabecera
+    const firstPageAvail = pageHeight - position - margin;
+
+    if(imgHeight <= firstPageAvail){
+      pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+    } else {
+      // Repartimos la imagen en varias páginas recortando por "tiras"
+      const pxPerMm = canvas.width / imgWidth; // pixeles de canvas por mm
+      let renderedHeightMm = 0;
+      let first = true;
+      while(renderedHeightMm < imgHeight){
+        const availMm = first ? firstPageAvail : (pageHeight - margin*2);
+        const sliceHeightMm = Math.min(availMm, imgHeight - renderedHeightMm);
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = sliceHeightMm * pxPerMm;
+        const ctx = sliceCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0,0,sliceCanvas.width, sliceCanvas.height);
+        ctx.drawImage(canvas, 0, renderedHeightMm*pxPerMm, canvas.width, sliceCanvas.height, 0, 0, canvas.width, sliceCanvas.height);
+        const sliceData = sliceCanvas.toDataURL('image/png');
+        const yPos = first ? position : margin;
+        pdf.addImage(sliceData, 'PNG', margin, yPos, imgWidth, sliceHeightMm);
+        renderedHeightMm += sliceHeightMm;
+        first = false;
+        if(renderedHeightMm < imgHeight) pdf.addPage();
+      }
+    }
+
+    pdf.save(`radiografia-${MESES[lastRadio.month-1].toLowerCase()}-${lastRadio.year}.pdf`);
+  }catch(err){
+    flash('No se ha podido generar el PDF. Inténtalo de nuevo.');
+  }finally{
+    btn.textContent = textoOriginal;
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('btnExportarPDF').addEventListener('click', exportarPDF);
 
 document.getElementById('btnVolver').addEventListener('click', (e)=>{
   e.preventDefault();
